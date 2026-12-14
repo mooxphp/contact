@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('contacts', function (Blueprint $table): void {
+            $driver = Schema::getConnection()->getDriverName();
+            $displayName = match ($driver) {
+                'sqlite', 'pgsql' => "trim(name_1 || ' ' || coalesce(name_2 || ' ', '') || coalesce(name_3, ''))",
+                default => "trim(concat(name_1, ' ', ifnull(concat(name_2, ' '), ''), ifnull(name_3, '')))",
+            };
+
+            $table->id();
+            $table->ulid('ulid')->unique();
+            $table->uuid('uuid')->unique();
+
+            $table->boolean('is_active')->default(true);
+
+            $table->string('name_1');
+            $table->string('name_2')->nullable();
+            $table->string('name_3')->nullable();
+            // Length is unset in the concept. string() keeps the framework default.
+            $table->string('display_name')->storedAs($displayName);
+
+            $table->text('note')->nullable();
+
+            $table->string('external_reference')->nullable();
+            $table->string('external_info')->nullable();
+            // Allowed enum values are unset in the concept, so this cannot be a native ENUM yet.
+            $table->string('external_status')->nullable();
+
+            $table->unsignedBigInteger('language_id')->nullable();
+            $table->unsignedBigInteger('country_id')->nullable();
+            $table->unsignedBigInteger('organization_type_id')->nullable();
+            $table->unsignedBigInteger('legal_form_id')->nullable();
+
+            $table->json('data')->nullable();
+
+            $table->timestamp('created_at');
+            $table->unsignedBigInteger('created_by_id');
+            $table->string('created_by_type');
+            $table->timestamp('updated_at');
+            $table->unsignedBigInteger('updated_by_id');
+            $table->string('updated_by_type');
+
+            $table->timestamp('archived_at')->nullable();
+            $table->unsignedBigInteger('archived_by_id')->nullable();
+            $table->string('archived_by_type')->nullable();
+
+            $table->timestamp('deleted_at')->nullable();
+            $table->unsignedBigInteger('deleted_by_id')->nullable();
+            $table->string('deleted_by_type')->nullable();
+            $table->timestamp('restored_at')->nullable();
+            $table->unsignedBigInteger('restored_by_id')->nullable();
+            $table->string('restored_by_type')->nullable();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('contacts');
+    }
+};
